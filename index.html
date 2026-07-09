@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DANI JINDAL INDUSTRIES ERP</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #0f172a; --primary-light: #1e293b; --accent: #3b82f6;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
+            --text: #334155; --text-light: #64748b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; }
+        .navbar { background: var(--primary); color: white; padding: 0 24px; height: 60px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .brand { font-size: 20px; font-weight: 700; }
+        .search-box { padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); width: 260px; background: rgba(255,255,255,0.1); color: white; font-size: 14px; }
+        .search-box::placeholder { color: #94a3b8; }
+        .search-box:focus { outline: none; border-color: var(--accent); }
+        .nav-tabs { display: flex; gap: 2px; background: var(--primary-light); padding: 0 16px; overflow-x: auto; position: sticky; top: 60px; z-index: 999; }
+        .nav-tab { background: transparent; color: #94a3b8; border: none; padding: 12px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: 0.2s; }
+        .nav-tab:hover { color: #e2e8f0; }
+        .nav-tab.active { color: white; border-bottom-color: var(--accent); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 20px 24px; }
+        .card { background: var(--card); border-radius: 10px; padding: 24px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+        .card-title { font-size: 18px; font-weight: 600; color: var(--primary); }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 14px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+        .stat-card { background: var(--card); padding: 22px; border-radius: 10px; text-align: center; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .stat-card .stat-value { font-size: 30px; font-weight: 700; color: var(--primary); }
+        .stat-card .stat-label { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+        button { padding: 10px 18px; border-radius: 8px; border: none; font-weight: 500; cursor: pointer; font-size: 14px; transition: 0.2s; font-family: inherit; min-height: 42px; }
+        button:hover { opacity: 0.9; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; min-height: 32px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #f8fafc; padding: 12px 14px; text-align: left; font-weight: 600; color: var(--text-light); border-bottom: 2px solid var(--border); font-size: 13px; text-transform: uppercase; }
+        td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        tr:hover td { background: #f8fafc; }
+        .badge { padding: 4px 12px; border-radius: 14px; font-size: 12px; font-weight: 500; display: inline-block; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-completed { background: #d1fae5; color: #065f46; }
+        .badge-draft { background: #f1f5f9; color: #64748b; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-box { background: white; border-radius: 12px; padding: 28px; max-width: 580px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--primary); }
+        .form-group { margin-bottom: 14px; }
+        .form-label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 5px; color: var(--text); }
+        input, select, textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; transition: 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: white; padding: 12px 22px; border-radius: 8px; z-index: 3000; font-size: 14px; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .blur { filter: blur(5px); user-select: none; }
+        .login-box { max-width: 420px; margin: 80px auto; background: white; padding: 36px; border-radius: 12px; box-shadow: 0 15px 40px rgba(0,0,0,0.15); }
+        .hero-collection { background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff); background-size: 400% 400%; animation: gradientShift 8s ease infinite; padding: 40px; border-radius: 16px; color: white; text-align: center; margin-bottom: 20px; }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .contact-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 16px; transition: 0.2s; }
+        .contact-card:hover { box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .empty-state { text-align: center; padding: 40px; color: var(--text-light); font-size: 15px; }
+        .shortcut-badge { display: inline-block; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-left: 4px; }
+        .warning-text { color: #f59e0b; font-size: 12px; margin-top: 4px; display: none; }
+        .warning-text.show { display: block; }
+        .duplicate-warning { border: 2px solid #f59e0b !important; }
+        .filter-btn.active-filter { background: var(--accent); color: white; }
+        .bar-chart { height: 24px; border-radius: 12px; background: var(--accent); min-width: 40px; display: flex; align-items: center; padding-left: 8px; color: white; font-size: 11px; font-weight: 600; }
+        .settings-section { background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="app"><div id="loading" style="text-align:center;padding:100px;font-size:18px;">⏳ Loading DANI JINDAL ERP...</div></div>
+
+<script>
+setTimeout(() => { if (typeof window.supabase === 'undefined') document.getElementById('loading').innerHTML = '<p style="color:red;">❌ No internet connection</p>'; }, 4000);
+
+function waitForSupabase() {
+    return new Promise(resolve => {
+        if (typeof window.supabase !== 'undefined') resolve();
+        else { const c = setInterval(() => { if (typeof window.supabase !== 'undefined') { clearInterval(c); resolve(); } }, 100); }
+    });
+}
+
+async function startApp() {
+    await waitForSupabase();
+    
+    const SUPABASE_URL = "https://sgsswykkvlvggknhtmek.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_8IS_m5oiPXZWul-mBT-lwA_i9CNtEtF";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    
+    let currentUser = null, activeTab = 'dashboard', isSaving = false;
+    let parties = [], agents = [], designs = [], orders = [], potentials = [], payments = [], notes = [], contacts = [];
+    let hideFinancials = false, hideNames = false, hideCollectionPrices = false;
+    let currentOrderItems = [], currentMarketFilter = 'all';
+    let contactCategories = JSON.parse(localStorage.getItem('dji_cc') || '["Worker","Party","Job Work","Dyer","Supplier","Other"]');
+    let markets = JSON.parse(localStorage.getItem('dji_markets') || '["Surat Market","Banaras Market","Bangalore Market"]');
+    let designNamesList = JSON.parse(localStorage.getItem('dji_dn') || '[]');
+    
+    document.getElementById('loading').style.display = 'none';
+    
+    const { data: { session } } = await db.auth.getSession();
+    if (session?.user) { currentUser = session.user; showApp(); await loadData(); renderTab(); }
+    else showLogin();
+    
+    db.auth.onAuthStateChange((e, s) => {
+        if (e === 'SIGNED_IN' && s?.user) { currentUser = s.user; showApp(); loadData().then(renderTab); }
+        else if (e === 'SIGNED_OUT') { currentUser = null; hideApp(); showLogin(); }
+    });
+    
+    function showApp() { 
+        document.getElementById('app').innerHTML = `
+        <div class="navbar"><div class="brand">🧵 DANI JINDAL INDUSTRIES</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <input class="search-box" id="searchBox" placeholder="🔍 Search (Ctrl+K)..." oninput="window.handleSearch()">
+            <button class="btn-danger btn-sm" onclick="window.handleLogout()">🚪 Logout</button>
+        </div></div>
+        <div class="nav-tabs" id="navTabs">
+            <button class="nav-tab active" onclick="window.switchTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="window.switchTab('contacts')">📞 Contacts</button>
+            <button class="nav-tab" onclick="window.switchTab('agents')">🕴️ Agents</button>
+            <button class="nav-tab" onclick="window.switchTab('parties')">👥 Parties</button>
+            <button class="nav-tab" onclick="window.switchTab('potentials')">🔮 Potential</button>
+            <button class="nav-tab" onclick="window.switchTab('designs')">🎨 Designs</button>
+            <button class="nav-tab" onclick="window.switchTab('orders')">📦 Orders</button>
+            <button class="nav-tab" onclick="window.switchTab('collection')">💎 Collection</button>
+            <button class="nav-tab" onclick="window.switchTab('payments')">💵 Payments</button>
+            <button class="nav-tab" onclick="window.switchTab('commission')">💰 Commission</button>
+            <button class="nav-tab" onclick="window.switchTab('reports')">📈 Reports</button>
+            <button class="nav-tab" onclick="window.switchTab('notes')">📝 Notes</button>
+            <button class="nav-tab" onclick="window.switchTab('aichat')">🤖 AI Chat</button>
+            <button class="nav-tab" onclick="window.switchTab('settings')">⚙️ Settings</button>
+        </div>
+        <div class="container" id="content"></div>
+        <div class="modal" id="modal" onclick="if(event.target===this)window.closeModal()"></div>
+        <div id="toastContainer"></div>`;
+        document.addEventListener('keydown', handleKeyboardNav);
+        document.addEventListener('keydown', handleShortcuts);
+    }
+    
+    function hideApp() { document.getElementById('app').innerHTML = ''; }
+    
+    function handleKeyboardNav(e) {
+        if (e.key === 'Enter' && !e.ctrlKey && !e.altKey) {
+            const tag = e.target.tagName;
+            const isInput = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+            const isButton = tag === 'BUTTON';
+            
+            if (isInput && !e.target.id.includes('search') && !e.target.id.includes('chat') && !e.target.id.includes('Msg')) {
+                e.preventDefault();
+                const allElements = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, button')).filter(el => el.offsetParent !== null);
+                const idx = allElements.indexOf(e.target);
+                if (idx > -1 && idx < allElements.length - 1) {
+                    const next = allElements[idx + 1];
+                    next.focus();
+                    if (next.tagName === 'INPUT' || next.tagName === 'TEXTAREA') next.select();
+                    if (next.tagName === 'BUTTON') next.style.outline = '2px solid var(--accent)';
+                }
+            }
+        }
+        if (e.key === 'ArrowDown' && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+            e.preventDefault();
+            const allElements = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, button')).filter(el => el.offsetParent !== null);
+            const idx = allElements.indexOf(e.target);
+            if (idx > -1 && idx < allElements.length - 1) { allElements[idx + 1].focus(); if (allElements[idx + 1].tagName === 'INPUT') allElements[idx + 1].select(); }
+        }
+        if (e.key === 'ArrowUp' && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+            e.preventDefault();
+            const allElements = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, button')).filter(el => el.offsetParent !== null);
+            const idx = allElements.indexOf(e.target);
+            if (idx > 0) { allElements[idx - 1].focus(); if (allElements[idx - 1].tagName === 'INPUT') allElements[idx - 1].select(); }
+        }
+        if (e.key === 'Escape') { window.closeModal(); }
+    }
+    
+    function handleShortcuts(e) {
+        if (!currentUser) return;
+        const modalOpen = document.getElementById('modal').classList.contains('show');
+        if (e.ctrlKey && e.key === 'k') { e.preventDefault(); document.getElementById('searchBox')?.focus(); return; }
+        if (e.ctrlKey && e.shiftKey) {
+            e.preventDefault();
+            switch(e.key.toUpperCase()) {
+                case 'A': window.switchTab('agents'); if (!modalOpen) window.openAgentForm(); break;
+                case 'P': window.switchTab('parties'); if (!modalOpen) window.openPartyForm(); break;
+                case 'D': window.switchTab('designs'); if (!modalOpen) window.openDesignForm(); break;
+                case 'O': window.switchTab('orders'); if (!modalOpen) window.openOrderForm(); break;
+                case 'C': window.switchTab('contacts'); if (!modalOpen) window.openContactForm(); break;
+                case 'N': window.switchTab('potentials'); if (!modalOpen) window.openPotentialForm(); break;
+                case 'S': window.switchTab('settings'); break;
+            }
+        }
+    }
+    
+    function showLogin() {
+        document.getElementById('app').innerHTML = `
+        <div class="login-box"><h2>🧵 DANI JINDAL INDUSTRIES</h2><p style="text-align:center;color:#64748b;margin-bottom:20px;">ERP Management System</p>
+        <div class="form-group"><label class="form-label">Email</label><input id="loginEmail" type="email" placeholder="Enter email"></div>
+        <div class="form-group"><label class="form-label">Password</label><input id="loginPass" type="password" placeholder="Enter password"></div>
+        <button class="btn-primary" style="width:100%;" onclick="window.handleLogin()">🔐 Sign In</button>
+        <p style="text-align:center;margin-top:14px;color:#3b82f6;cursor:pointer;" onclick="window.showSignup()">Create Account</p></div>`;
+        window.handleLogin = async () => { const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPass').value; if(!e||!p)return toast('⚠️ Fill all fields'); const{error}=await db.auth.signInWithPassword({email:e,password:p}); if(error)toast('❌ '+error.message); };
+        window.showSignup = () => { document.getElementById('app').innerHTML = `<div class="login-box"><h2>Create Account</h2><div class="form-group"><label class="form-label">Name</label><input id="signName"></div><div class="form-group"><label class="form-label">Email</label><input id="signEmail" type="email"></div><div class="form-group"><label class="form-label">Password</label><input id="signPass" type="password" placeholder="Min 6 chars"></div><button class="btn-primary" style="width:100%;" onclick="window.handleSignup()">✨ Sign Up</button><p style="text-align:center;margin-top:14px;cursor:pointer;" onclick="showLogin()">Back</p></div>`; window.handleSignup=async()=>{const n=document.getElementById('signName').value.trim(),e=document.getElementById('signEmail').value.trim(),p=document.getElementById('signPass').value; if(!n||!e||!p)return toast('⚠️ All fields'); if(p.length<6)return toast('⚠️ 6+ chars'); const{error}=await db.auth.signUp({email:e,password:p,options:{data:{full_name:n}}}); if(error)toast('❌ '+error.message);else{toast('✅ Created!');setTimeout(showLogin,1500);}}; };
+    }
+    
+    window.handleLogout = async () => { await db.auth.signOut(); };
+    
+    async function loadData() {
+        const r = await Promise.allSettled([
+            db.from('parties').select('*').order('created_at',{ascending:false}),
+            db.from('agents').select('*'), db.from('designs').select('*'),
+            db.from('orders').select('*').order('created_at',{ascending:false}),
+            db.from('potentials').select('*'), db.from('payments').select('*'),
+            db.from('notes').select('*'), db.from('contacts').select('*').order('created_at',{ascending:false})
+        ]);
+        parties=r[0].value?.data||[]; agents=r[1].value?.data||[]; designs=r[2].value?.data||[];
+        orders=r[3].value?.data||[]; potentials=r[4].value?.data||[]; payments=r[5].value?.data||[];
+        notes=r[6].value?.data||[]; contacts=r[7].value?.data||[];
+    }
+    
+    window.switchTab = function(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        const btn = Array.from(document.querySelectorAll('.nav-tab')).find(b => b.textContent.toLowerCase().includes(tab.toLowerCase()));
+        if (btn) btn.classList.add('active');
+        renderTab();
+    };
+    
+    function toast(m) { const c=document.getElementById('toastContainer'); const d=document.createElement('div'); d.className='toast'; d.textContent=m; c.appendChild(d); setTimeout(()=>{d.style.opacity='0';d.style.transition='0.3s';setTimeout(()=>d.remove(),300);},2800); }
+    window.closeModal = () => { document.getElementById('modal').classList.remove('show'); };
+    function showModal(html, w='550px') { const m=document.getElementById('modal'); m.innerHTML=`<div class="modal-box" style="max-width:${w};">${html}</div>`; m.classList.add('show'); setTimeout(()=>{const fi=m.querySelector('input:not([type="hidden"]):not([type="file"])'); if(fi)fi.focus();},200); }
+    async function del(table,id) { if(!confirm('Delete?'))return; const{error}=await db.from(table).delete().eq('id',id); if(error)toast('❌ '+error.message);else{toast('✅ Deleted!');await loadData();renderTab();} }
+    
+    function checkDuplicate(type, value, inputId) {
+        const input = document.getElementById(inputId);
+        if (!input || !value) return;
+        let exists = false;
+        if (type === 'design') exists = designs.some(d => d.design_number === value && d.id !== (window._editId || ''));
+        else if (type === 'party') exists = parties.some(p => p.party_name?.toLowerCase() === value.toLowerCase() && p.id !== (window._editId || ''));
+        else if (type === 'order') exists = orders.some(o => o.order_number === value && o.id !== (window._editId || ''));
+        if (exists) { input.classList.add('duplicate-warning'); const w=document.getElementById(inputId+'_warning'); if(w)w.classList.add('show'); }
+        else { input.classList.remove('duplicate-warning'); const w=document.getElementById(inputId+'_warning'); if(w)w.classList.remove('show'); }
+    }
+    
+    function renderTab() {
+        const c = document.getElementById('content');
+        const rev = orders.reduce((s,o)=>s+(o.total_amount||0),0);
+        
+        if (activeTab === 'dashboard') {
+            const monthlyData = {}; orders.forEach(o => { if(o.order_date){ const m=new Date(o.order_date).toLocaleString('default',{month:'short',year:'numeric'}); monthlyData[m]=(monthlyData[m]||0)+(o.total_amount||0); } });
+            const maxRev = Math.max(...Object.values(monthlyData),1);
+            const marketStats = {}; markets.forEach(m => { const mp=parties.filter(p=>p.market===m); const mo=orders.filter(o=>mp.some(x=>x.id===o.party_id)); marketStats[m]={parties:mp.length,orders:mo.length,revenue:mo.reduce((s,o)=>s+(o.total_amount||0),0)}; });
+            c.innerHTML = `
+            <div style="margin-bottom:10px;font-size:12px;color:var(--text-light);">⌨️ <span class="shortcut-badge">Ctrl+K</span> Search <span class="shortcut-badge">Ctrl+Shift+A</span> Agent <span class="shortcut-badge">Ctrl+Shift+P</span> Party <span class="shortcut-badge">Ctrl+Shift+D</span> Design <span class="shortcut-badge">Ctrl+Shift+O</span> Order <span class="shortcut-badge">Ctrl+Shift+S</span> Settings</div>
+            <div class="grid-4"><div class="stat-card"><div class="stat-value">${agents.length}</div><div class="stat-label">Agents</div></div><div class="stat-card"><div class="stat-value">${parties.length}</div><div class="stat-label">Parties</div></div><div class="stat-card"><div class="stat-value">${contacts.length}</div><div class="stat-label">Contacts</div></div><div class="stat-card"><div class="stat-value">${designs.length}</div><div class="stat-label">Designs</div></div><div class="stat-card"><div class="stat-value">${orders.length}</div><div class="stat-label">Orders</div></div><div class="stat-card"><div class="stat-value ${hideFinancials?'blur':''}">₹${rev.toLocaleString('en-IN')}</div><div class="stat-label">Revenue</div></div></div>
+            <div style="margin:12px 0;display:flex;gap:8px;"><button class="btn-outline btn-sm" onclick="window.toggleFinance()">👁️ ${hideFinancials?'Show':'Hide'} Values</button><button class="btn-outline btn-sm" onclick="window.toggleNames()">👤 ${hideNames?'Show':'Hide'} Names</button><button class="btn-outline btn-sm" onclick="window.exportBackup()">💾 Backup</button></div>
+            <div class="grid-2"><div class="card"><h3 class="card-title">📊 Monthly Revenue</h3>${Object.entries(monthlyData).map(([m,v])=>`<div style="margin:8px 0;display:flex;align-items:center;gap:10px;"><span style="width:80px;font-size:12px;">${m}</span><div style="flex:1;background:#e2e8f0;border-radius:10px;"><div class="bar-chart" style="width:${Math.max((v/maxRev)*100,2)}%;">₹${v.toLocaleString('en-IN')}</div></div></div>`).join('')||'<p class="empty-state">No data</p>'}</div>
+            <div class="card"><h3 class="card-title">🏙️ Market Statistics</h3>${Object.entries(marketStats).map(([m,s])=>`<div style="background:#f8fafc;padding:10px;border-radius:6px;margin:6px 0;"><strong>${m}</strong> | Parties: ${s.parties} | Orders: ${s.orders} | Revenue: <span class="${hideFinancials?'blur':''}">₹${s.revenue.toLocaleString('en-IN')}</span></div>`).join('')}</div></div>
+            <div class="card"><h3 class="card-title">📋 Recent Orders</h3><table><tr><th>Order#</th><th>Party</th><th>Date</th><th>Status</th><th>Amount</th></tr>${orders.slice(0,10).map(o=>{const p=parties.find(x=>x.id===o.party_id);return`<tr><td>${o.order_number}</td><td class="${hideNames?'blur':''}">${p?.party_name||'N/A'}</td><td>${o.order_date?new Date(o.order_date).toLocaleDateString('en-IN'):''}</td><td><span class="badge badge-${o.status||'draft'}">${o.status||'draft'}</span></td><td class="${hideFinancials?'blur':''}">₹${(o.total_amount||0).toLocaleString('en-IN')}</td></tr>`;}).join('')||'<tr><td colspan="5">No orders</td></tr>'}</table></div>`;
+        }
+        else if (activeTab === 'settings') {
+            c.innerHTML = `
+            <div class="card"><h3 class="card-title">⚙️ Settings</h3>
+            <div class="settings-section"><h4 style="margin-bottom:8px;">🏙️ Markets</h4><div id="marketList">${markets.map((m,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;"><input value="${m}" id="mkt_${i}" style="flex:1;"><button class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button></div>`).join('')}</div><button class="btn-outline btn-sm" onclick="const i=document.querySelectorAll('#marketList input').length;document.getElementById('marketList').innerHTML+='<div style=\\'display:flex;gap:8px;margin-bottom:6px;\\'><input id=\\'mkt_'+i+'\\' placeholder=\\'New market\\'><button class=\\'btn-danger btn-sm\\' onclick=\\'this.parentElement.remove()\\'>×</button></div>'">+ Add Market</button><button class="btn-primary btn-sm" style="margin-left:8px;" onclick="window.saveMarkets()">💾 Save Markets</button></div>
+            <div class="settings-section"><h4 style="margin-bottom:8px;">📞 Contact Categories</h4><div id="catList">${contactCategories.map((c,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;"><input value="${c}" id="cat_${i}" style="flex:1;"><button class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button></div>`).join('')}</div><button class="btn-outline btn-sm" onclick="const i=document.querySelectorAll('#catList input').length;document.getElementById('catList').innerHTML+='<div style=\\'display:flex;gap:8px;margin-bottom:6px;\\'><input id=\\'cat_'+i+'\\' placeholder=\\'New category\\'><button class=\\'btn-danger btn-sm\\' onclick=\\'this.parentElement.remove()\\'>×</button></div>'">+ Add Category</button><button class="btn-primary btn-sm" style="margin-left:8px;" onclick="window.saveCats()">💾 Save Categories</button></div>
+            <div class="settings-section"><h4 style="margin-bottom:8px;">🎨 Design Names</h4><div id="dnList">${designNamesList.map((n,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;"><input value="${n}" id="dn_${i}" style="flex:1;"><button class="btn-danger btn-sm" onclick="this.parentElement.remove()">×</button></div>`).join('')}</div><button class="btn-outline btn-sm" onclick="const i=document.querySelectorAll('#dnList input').length;document.getElementById('dnList').innerHTML+='<div style=\\'display:flex;gap:8px;margin-bottom:6px;\\'><input id=\\'dn_'+i+'\\' placeholder=\\'New design name\\'><button class=\\'btn-danger btn-sm\\' onclick=\\'this.parentElement.remove()\\'>×</button></div>'">+ Add Name</button><button class="btn-primary btn-sm" style="margin-left:8px;" onclick="window.saveDesignNames()">💾 Save Names</button></div>
+            <div class="settings-section"><h4 style="margin-bottom:8px;">🔐 App Password</h4><input id="appPwd" type="password" placeholder="Enter new password" value="${localStorage.getItem('dji_pwd')||'1234'}"><button class="btn-primary btn-sm" style="margin-top:8px;" onclick="window.savePassword()">💾 Save Password</button></div></div>`;
+            window.saveMarkets = () => { markets = Array.from(document.querySelectorAll('#marketList input')).map(i=>i.value.trim()).filter(v=>v); localStorage.setItem('dji_markets',JSON.stringify(markets)); toast('✅ Markets saved!'); renderTab(); };
+            window.saveCats = () => { contactCategories = Array.from(document.querySelectorAll('#catList input')).map(i=>i.value.trim()).filter(v=>v); localStorage.setItem('dji_cc',JSON.stringify(contactCategories)); toast('✅ Categories saved!'); renderTab(); };
+            window.saveDesignNames = () => { designNamesList = Array.from(document.querySelectorAll('#dnList input')).map(i=>i.value.trim()).filter(v=>v); localStorage.setItem('dji_dn',JSON.stringify(designNamesList)); toast('✅ Design names saved!'); renderTab(); };
+            window.savePassword = () => { const p=document.getElementById('appPwd').value; localStorage.setItem('dji_pwd',p); toast('✅ Password saved!'); };
+        }
+        else if (activeTab === 'contacts') {
+            c.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">📞 Contacts</h3><button class="btn-primary" onclick="window.openContactForm()">+ Add</button></div><div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;" id="contactFilters"><button class="btn-outline btn-sm filter-btn active-filter" onclick="window.filterContacts('all',this)">All (${contacts.length})</button>${contactCategories.map(cat=>`<button class="btn-outline btn-sm filter-btn" onclick="window.filterContacts('${cat}',this)">${cat} (${contacts.filter(x=>x.category===cat).length})</button>`).join('')}</div><div class="grid-3" id="contactsGrid">${renderContactCards(contacts)}</div></div>`;
+        }
+        else if (activeTab === 'agents') {
+            c.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">🕴️ Agents</h3><button class="btn-primary" onclick="window.openAgentForm()">+ Add</button></div><table><tr><th>Name</th><th>Mobile</th><th>Commission</th><th>Parties</th><th></th></tr>${agents.map(a=>`<tr><td><strong>${a.agent_name}</strong></td><td>${a.mobile_number||'-'}</td><td>${a.commission_rate}%</td><td>${parties.filter(p=>p.agent_id===a.id).length}</td><td><button class="btn-outline btn-sm" onclick="window.openAgentForm('${a.id}')">Edit</button> <button class="btn-danger btn-sm" onclick="window.del('agents','${a.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="5">No agents</td></tr>'}</table></div>`;
+        }
+        else if (activeTab === 'parties') {
+            const filtered = currentMarketFilter === 'all' ? parties : parties.filter(p => p.market === currentMarketFilter);
+            c.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">👥 Parties</h3><button class="btn-primary" onclick="window.openPartyForm()">+ Add</button></div><div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;"><button class="btn-outline btn-sm filter-btn ${currentMarketFilter==='all'?'active-filter':''}" onclick="window.filterByMarket('all',this)">All (${parties.length})</button>${markets.map(m=>`<button class="btn-outline btn-sm filter-btn ${currentMarketFilter===m?'active-filter':''}" onclick="window.filterByMarket('${m}',this)">${m} (${parties.filter(p=>p.market===m).length})</button>`).join('')}<button class="btn-outline btn-sm" onclick="window.toggleNames()">👤 ${hideNames?'Show':'Hide'} Names</button></div><table><tr><th>Name</th><th>Owner</th><th>Mobile</th><th>Market</th><th>Agent</th><th></th></tr>${filtered.map(p=>{const a=agents.find(x=>x.id===p.agent_id);return`<tr><td class="${hideNames?'blur':''}"><strong>${p.party_name}</strong></td><td>${p.owner_name||'-'}</td><td>${p.mobile_number}</td><td>${p.market||'-'}</td><td>${a?.agent_name||'-'}</td><td><button class="btn-outline btn-sm" onclick="window.openPartyForm('${p.id}')">✏️</button> <button class="btn-success btn-sm" onclick="window.shareWhatsApp('${p.id}')">📱</button> <button class="btn-danger btn-sm" onclick="window.del('parties','${p.id}')">🗑️</button></td></tr>`;}).join('')||'<tr><td colspan="6">No parties</td></tr>'}</table></div>`;
+        }
+        else if (activeTab === 'potentials') { c.innerHTML = `<div class="card"><div class="card-header"><h3>🔮 Potential</h3><button class="btn-primary" onclick="window.openPotentialForm()">+ Add</button></div><div class="grid-3">${potentials.map(p=>`<div class="contact-card"><h4>${p.party_name}</h4><p>📱 ${p.mobile_number||'N/A'}</p>${p.image_url?`<img src="${p.image_url}" style="width:100%;border-radius:6px;">`:''}<p>${p.notes||''}</p><button class="btn-success btn-sm" onclick="window.convertPotential('${p.id}')">✅ Convert</button> <button class="btn-danger btn-sm" onclick="window.del('potentials','${p.id}')">🗑️</button></div>`).join('')||'<div class="empty-state">No potentials</div>'}</div></div>`; }
+        else if (activeTab === 'designs') { c.innerHTML = `<div class="card"><div class="card-header"><h3>🎨 Designs</h3><div style="display:flex;gap:8px;"><button class="btn-outline" onclick="window.openBulkDesignForm()">📦 Bulk</button><button class="btn-primary" onclick="window.openDesignForm()">+ Add</button></div></div><div class="grid-3">${designs.map(d=>`<div class="contact-card">${d.image_url?`<img src="${d.image_url}" style="width:100%;height:200px;object-fit:cover;border-radius:6px;">`:'<div style="height:200px;background:#f1f5f9;border-radius:6px;display:flex;align-items:center;justify-content:center;">No Image</div>'}<h4>${d.design_number} - ${d.design_name||'Unnamed'}</h4><p>Sell: ₹${(d.selling_rate||0).toLocaleString('en-IN')}</p><button class="btn-outline btn-sm" onclick="window.openDesignForm('${d.id}')">Edit</button> <button class="btn-danger btn-sm" onclick="window.del('designs','${d.id}')">Del</button></div>`).join('')||'<div class="empty-state">No designs</div>'}</div></div>`; }
+        else if (activeTab === 'orders') {
+            const sf = document.getElementById('orderStatusFilter')?.value || 'all';
+            const filtered = sf === 'all' ? orders : orders.filter(o => o.status === sf);
+            c.innerHTML = `<div class="card"><div class="card-header"><h3>📦 Orders</h3><button class="btn-primary" onclick="window.openOrderForm()">+ New</button></div><select id="orderStatusFilter" onchange="window.switchTab('orders')" style="width:auto;padding:8px;font-size:14px;margin-bottom:10px;"><option value="all">All (${orders.length})</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="draft">Drafts</option></select><table><tr><th>Order#</th><th>Party</th><th>Date</th><th>Status</th><th>Amount</th><th></th></tr>${filtered.map(o=>{const p=parties.find(x=>x.id===o.party_id);return`<tr><td>${o.order_number}</td><td class="${hideNames?'blur':''}">${p?.party_name||'N/A'}</td><td>${o.order_date?new Date(o.order_date).toLocaleDateString('en-IN'):''}</td><td><span class="badge badge-${o.status||'draft'}">${o.status||'draft'}</span></td><td class="${hideFinancials?'blur':''}">₹${(o.total_amount||0).toLocaleString('en-IN')}</td><td>${o.status==='draft'?`<button class="btn-success btn-sm" onclick="window.continueDraft('${o.id}')">▶️ Continue</button>`:`<select onchange="window.updateOrderStatus('${o.id}',this.value)" style="padding:6px;width:auto;"><option ${o.status==='pending'?'selected':''}>pending</option><option ${o.status==='processing'?'selected':''}>processing</option><option ${o.status==='completed'?'selected':''}>completed</option></select>`} <button class="btn-danger btn-sm" onclick="window.del('orders','${o.id}')">🗑️</button></td></tr>`;}).join('')||'<tr><td colspan="6">No orders</td></tr>'}</table></div>`;
+        }
+        else if (activeTab === 'collection') { c.innerHTML = `<div class="hero-collection"><h1>✨ Our Premium Collection ✨</h1><p>Exquisite sarees crafted with tradition</p></div><button class="btn-outline" style="margin-bottom:12px;" onclick="window.toggleCollectionPrices()">👁️ ${hideCollectionPrices?'Show':'Hide'} Prices</button><div class="grid-3">${designs.slice(0,30).map((d,i)=>`<div class="contact-card" style="background:${['#fff5f5','#fffdf5','#f5fff5','#f5f5ff','#fff5fa'][i%5]};"><div style="position:relative;">${d.image_url?`<img src="${d.image_url}" style="width:100%;height:240px;object-fit:cover;border-radius:8px;">`:'<div style="height:240px;background:#f1f5f9;border-radius:8px;">✨</div>'}<div style="position:absolute;top:10px;right:10px;background:white;padding:6px 14px;border-radius:20px;font-weight:700;" class="${hideCollectionPrices?'blur':''}">₹${(d.selling_rate||0).toLocaleString('en-IN')}</div></div><h4>${d.design_number}</h4><p>${d.design_name||'Premium'}</p></div>`).join('')}</div>`; }
+        else if (activeTab === 'payments') { c.innerHTML = `<div class="card"><div class="card-header"><h3>💵 Payments</h3><button class="btn-primary" onclick="window.openPaymentForm()">+ Record</button></div><p>Total: <strong class="${hideFinancials?'blur':''}">₹${payments.reduce((s,p)=>s+(p.amount||0),0).toLocaleString('en-IN')}</strong></p><table><tr><th>Party</th><th>Amount</th><th>Date</th><th>Mode</th></tr>${payments.map(p=>{const pt=parties.find(x=>x.id===p.party_id);return`<tr><td class="${hideNames?'blur':''}">${pt?.party_name||'N/A'}</td><td class="${hideFinancials?'blur':''}">₹${(p.amount||0).toLocaleString('en-IN')}</td><td>${p.payment_date?new Date(p.payment_date).toLocaleDateString('en-IN'):''}</td><td>${p.payment_mode}</td></tr>`;}).join('')}</table></div>`; }
+        else if (activeTab === 'commission') { c.innerHTML = `<div class="card"><h3>💰 Commission</h3><table><tr><th>Agent</th><th>Rate</th><th>Collected</th><th>Commission</th></tr>${agents.map(a=>{const ap=parties.filter(p=>p.agent_id===a.id);const col=payments.filter(p=>ap.some(x=>x.id===p.party_id)).reduce((s,p)=>s+(p.amount||0),0);return`<tr><td>${a.agent_name}</td><td>${a.commission_rate}%</td><td class="${hideFinancials?'blur':''}">₹${col.toLocaleString('en-IN')}</td><td class="${hideFinancials?'blur':''}">₹${(col*a.commission_rate/100).toLocaleString('en-IN')}</td></tr>`;}).join('')}</table></div>`; }
+        else if (activeTab === 'reports') {
+            const top10=parties.map(p=>({...p,rev:orders.filter(o=>o.party_id===p.id).reduce((s,o)=>s+(o.total_amount||0),0)})).sort((a,b)=>b.rev-a.rev).slice(0,10);
+            const topAgents=agents.map(a=>{const ap=parties.filter(p=>p.agent_id===a.id);return{...a,rev:orders.filter(o=>ap.some(x=>x.id===o.party_id)).reduce((s,o)=>s+(o.total_amount||0),0),pc:ap.length};}).sort((a,b)=>b.rev-a.rev).slice(0,10);
+            const topDesigns=designs.map(d=>{const items=[];orders.forEach(o=>{if(o.items)items.push(...o.items.filter(i=>i.design_id===d.id));});return{...d,pcs:items.reduce((s,i)=>s+(i.pieces||0),0),val:items.reduce((s,i)=>s+(i.amount||0),0)};}).sort((a,b)=>b.pcs-a.pcs).slice(0,30);
+            c.innerHTML = `<div class="stat-card" style="margin-bottom:16px;"><div class="stat-value ${hideFinancials?'blur':''}">₹${rev.toLocaleString('en-IN')}</div><div class="stat-label">Revenue</div></div><div class="grid-2"><div class="card"><h3>🏆 Top 10 Customers</h3><table><tr><th>Party</th><th>Revenue</th></tr>${top10.map(p=>`<tr><td class="${hideNames?'blur':''}">${p.party_name}</td><td class="${hideFinancials?'blur':''}">₹${p.rev.toLocaleString('en-IN')}</td></tr>`).join('')}</table></div><div class="card"><h3>🏅 Top 10 Agents</h3><table><tr><th>Agent</th><th>Revenue</th></tr>${topAgents.map(a=>`<tr><td>${a.agent_name}</td><td class="${hideFinancials?'blur':''}">₹${a.rev.toLocaleString('en-IN')}</td></tr>`).join('')}</table></div></div><div class="card"><h3>🎨 Top 30 Designs</h3><div class="grid-3">${topDesigns.map((d,i)=>`<div class="contact-card"><span class="badge" style="background:${i===0?'#f59e0b':i===1?'#94a3b8':i===2?'#cd853f':'var(--accent)'};color:white;">#${i+1}</span>${d.image_url?`<img src="${d.image_url}" style="width:100%;height:150px;object-fit:cover;border-radius:6px;margin-top:8px;">`:''}<h4>${d.design_number}</h4><p>Sold: ${d.pcs} pcs | <span class="${hideFinancials?'blur':''}">₹${d.val.toLocaleString('en-IN')}</span></p></div>`).join('')}</div></div>`;
+        }
+        else if (activeTab === 'notes') { c.innerHTML = `<div class="card"><div class="card-header"><h3>📝 Notes</h3><button class="btn-primary" onclick="window.addNote()">+ Add</button></div><div class="grid-3">${notes.map(n=>`<div class="contact-card" style="background:#fffbeb;"><p>${n.note_text}</p><small>${new Date(n.created_at).toLocaleString()}</small><button class="btn-danger btn-sm" onclick="window.del('notes','${n.id}')">🗑️</button></div>`).join('')||'<div class="empty-state">No notes</div>'}</div></div>`; }
+        else if (activeTab === 'aichat') { c.innerHTML = `<div class="card"><h3>🤖 AI Chat</h3><div id="chatMsgs" style="max-height:350px;overflow-y:auto;padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:12px;"><p>👋 Hello! Type <strong>help</strong></p></div><div style="display:flex;gap:10px;"><input id="chatInput" placeholder="Ask..." onkeydown="if(event.key==='Enter')window.processChat()"><button class="btn-primary" onclick="window.processChat()">Send</button></div></div>`; }
+    }
+    
+    function renderContactCards(list) { return list.length===0?'<div class="empty-state">No contacts</div>':list.map(c=>`<div class="contact-card"><div style="display:flex;justify-content:space-between;"><div><h4>${c.name}</h4><p>📱 ${c.mobile_number||'N/A'}</p><span class="contact-category">${c.category||'Other'}</span></div><div style="display:flex;gap:6px;"><button class="btn-outline btn-sm" onclick="window.openContactForm('${c.id}')">✏️</button><button class="btn-danger btn-sm" onclick="window.del('contacts','${c.id}')">🗑️</button></div></div>${c.notes?`<p style="margin-top:8px;">📝 ${c.notes}</p>`:''}</div>`).join(''); }
+    
+    window.toggleFinance = () => { hideFinancials=!hideFinancials; renderTab(); };
+    window.toggleNames = () => { hideNames=!hideNames; renderTab(); };
+    window.toggleCollectionPrices = () => { hideCollectionPrices=!hideCollectionPrices; renderTab(); };
+    window.filterByMarket = (market,btn) => { currentMarketFilter=market; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active-filter')); if(btn)btn.classList.add('active-filter'); renderTab(); };
+    window.filterContacts = (cat,btn) => { document.getElementById('contactsGrid').innerHTML=renderContactCards(cat==='all'?contacts:contacts.filter(c=>c.category===cat)); document.querySelectorAll('#contactFilters .filter-btn').forEach(b=>b.classList.remove('active-filter')); if(btn)btn.classList.add('active-filter'); };
+    
+    window.openContactForm = (id=null) => { window._editId=id; const ct=id?contacts.find(x=>x.id===id):null; showModal(`<h3>${id?'Edit':'Add'} Contact</h3><div class="form-group"><label class="form-label">Name *</label><input id="cfName" value="${ct?.name||''}"></div><div class="form-group"><label class="form-label">Mobile</label><input id="cfMobile" value="${ct?.mobile_number||''}"></div><div class="form-group"><label class="form-label">Category</label><select id="cfCat">${contactCategories.map(c=>`<option ${ct?.category===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Notes</label><textarea id="cfNotes">${ct?.notes||''}</textarea></div><button class="btn-primary" style="width:100%;" onclick="window.saveContact('${id||''}')">💾 Save</button><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`); window.saveContact=async(cid)=>{if(isSaving)return;const d={name:document.getElementById('cfName').value.trim(),mobile_number:document.getElementById('cfMobile').value.trim(),category:document.getElementById('cfCat').value,notes:document.getElementById('cfNotes').value.trim()};if(!d.name)return toast('⚠️ Name required');isSaving=true;const r=cid?await db.from('contacts').update(d).eq('id',cid):await db.from('contacts').insert([d]);isSaving=false;if(r.error)toast(r.error.message);else{toast('✅ Saved!');closeModal();await loadData();renderTab();}}; };
+    
+    window.openAgentForm = (id=null) => { window._editId=id; const a=id?agents.find(x=>x.id===id):null; showModal(`<h3>${id?'Edit':'Add'} Agent</h3><div class="form-group"><label class="form-label">Name *</label><input id="afName" value="${a?.agent_name||''}"></div><div class="form-group"><label class="form-label">Mobile</label><input id="afMobile" value="${a?.mobile_number||''}"></div><div class="form-group"><label class="form-label">Commission %</label><input id="afComm" type="number" value="${a?.commission_rate||''}"></div><button class="btn-primary" style="width:100%;" onclick="window.saveAgent('${id||''}')">💾 Save</button><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`); window.saveAgent=async(aid)=>{if(isSaving)return;const d={agent_name:document.getElementById('afName').value.trim(),mobile_number:document.getElementById('afMobile').value.trim(),commission_rate:parseFloat(document.getElementById('afComm').value)||0};if(!d.agent_name)return toast('⚠️ Name required');isSaving=true;const r=aid?await db.from('agents').update(d).eq('id',aid):await db.from('agents').insert([d]);isSaving=false;if(r.error)toast(r.error.message);else{toast('✅ Saved!');closeModal();await loadData();renderTab();}}; };
+    
+    window.openPartyForm = (id=null) => { window._editId=id; const p=id?parties.find(x=>x.id===id):null; showModal(`<h3>${id?'Edit':'Add'} Party</h3><div class="form-group"><label class="form-label">Name *</label><input id="pfName" value="${p?.party_name||''}" oninput="checkDuplicate('party',this.value,'pfName')"><span class="warning-text" id="pfName_warning">⚠️ Duplicate!</span></div><div class="form-group"><label class="form-label">Owner</label><input id="pfOwner" value="${p?.owner_name||''}"></div><div class="form-group"><label class="form-label">Mobile *</label><input id="pfMobile" value="${p?.mobile_number||''}"></div><div class="form-group"><label class="form-label">GSTIN</label><input id="pfGst" value="${p?.gst_number||''}"></div><div class="form-group"><label class="form-label">Address</label><input id="pfAddr" value="${p?.address||''}"></div><div class="form-group"><label class="form-label">City</label><input id="pfCity" value="${p?.city||''}"></div><div class="form-group"><label class="form-label">Market</label><select id="pfMarket"><option value="">None</option>${markets.map(m=>`<option ${p?.market===m?'selected':''}>${m}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Agent</label><select id="pfAgent"><option value="">None</option>${agents.map(a=>`<option value="${a.id}" ${p?.agent_id===a.id?'selected':''}>${a.agent_name}</option>`).join('')}</select></div><button class="btn-primary" style="width:100%;" onclick="window.saveParty('${id||''}')">💾 Save</button><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`, '600px'); window.saveParty=async(pid)=>{if(isSaving)return;const d={party_name:document.getElementById('pfName').value.trim(),owner_name:document.getElementById('pfOwner').value.trim(),mobile_number:document.getElementById('pfMobile').value.trim(),gst_number:document.getElementById('pfGst').value.trim(),address:document.getElementById('pfAddr').value.trim(),city:document.getElementById('pfCity').value.trim(),market:document.getElementById('pfMarket').value,agent_id:document.getElementById('pfAgent').value||null};if(!d.party_name||!d.mobile_number)return toast('⚠️ Name & Mobile required');isSaving=true;const r=pid?await db.from('parties').update(d).eq('id',pid):await db.from('parties').insert([d]);isSaving=false;if(r.error)toast(r.error.message);else{toast('✅ Saved!');closeModal();await loadData();renderTab();}}; };
+    
+    window.shareWhatsApp = (pid) => { const p=parties.find(x=>x.id===pid); if(p)window.open(`https://wa.me/?text=${encodeURIComponent(`*${p.party_name}*\n📱 ${p.mobile_number}`)}`,'_blank'); };
+    window.openPotentialForm = (id=null) => { const p=id?potentials.find(x=>x.id===id):null; showModal(`<h3>${id?'Edit':'Add'} Potential</h3><div class="form-group"><label class="form-label">Name *</label><input id="potName" value="${p?.party_name||''}"></div><div class="form-group"><label class="form-label">Mobile</label><input id="potMobile" value="${p?.mobile_number||''}"></div><div class="form-group"><label class="form-label">Notes</label><textarea id="potNotes">${p?.notes||''}</textarea></div><div class="form-group"><label class="form-label">Image</label><input type="file" id="potImg" accept="image/*"></div><button class="btn-primary" style="width:100%;" onclick="window.savePotential('${id||''}')">💾 Save</button><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`); window.savePotential=async(pid)=>{if(isSaving)return;const d={party_name:document.getElementById('potName').value.trim(),mobile_number:document.getElementById('potMobile').value.trim(),notes:document.getElementById('potNotes').value.trim()};if(!d.party_name)return toast('⚠️ Name required');const f=document.getElementById('potImg').files[0];if(f){const fn=`potentials/${Date.now()}_${f.name}`;await db.storage.from('design-images').upload(fn,f);d.image_url=`${SUPABASE_URL}/storage/v1/object/public/design-images/${fn}`;}isSaving=true;const r=pid?await db.from('potentials').update(d).eq('id',pid):await db.from('potentials').insert([d]);isSaving=false;if(r.error)toast(r.error.message);else{toast('✅ Saved!');closeModal();await loadData();renderTab();}}; };
+    window.convertPotential = async (id) => { const p=potentials.find(x=>x.id===id); if(!p)return; await db.from('parties').insert([{party_name:p.party_name,mobile_number:p.mobile_number,notes:p.notes}]); await db.from('potentials').delete().eq('id',id); toast('✅ Converted!'); await loadData(); renderTab(); };
+    
+    window.openDesignForm = (id=null) => { window._editId=id; const d=id?designs.find(x=>x.id===id):null; showModal(`<h3>${id?'Edit':'Add'} Design</h3><div class="form-group"><label class="form-label">Number *</label><input id="dfNum" value="${d?.design_number||''}" list="designNamesDatalist" oninput="checkDuplicate('design',this.value,'dfNum')"><datalist id="designNamesDatalist">${designNamesList.map(n=>`<option value="${n}">`).join('')}</datalist><span class="warning-text" id="dfNum_warning">⚠️ Duplicate!</span></div><div class="form-group"><label class="form-label">Name</label><input id="dfName" value="${d?.design_name||''}"></div><div class="form-group"><label class="form-label">Sell Rate</label><input id="dfSell" type="number" value="${d?.selling_rate||''}"></div><div class="form-group"><label class="form-label">Cost Price</label><input id="dfCost" type="number" value="${d?.cost_price||''}"></div><div class="form-group"><label class="form-label">Image</label><input type="file" id="dfImg" accept="image/*"></div><button class="btn-primary" style="width:100%;" onclick="window.saveDesign('${id||''}')">💾 Save</button><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`); window.saveDesign=async(did)=>{if(isSaving)return;const d={design_number:document.getElementById('dfNum').value.trim(),design_name:document.getElementById('dfName').value.trim(),selling_rate:parseFloat(document.getElementById('dfSell').value)||0,cost_price:parseFloat(document.getElementById('dfCost').value)||0};if(!d.design_number)return toast('⚠️ Number required');const f=document.getElementById('dfImg').files[0];if(f){const fn=`designs/${Date.now()}_${f.name}`;await db.storage.from('design-images').upload(fn,f);d.image_url=`${SUPABASE_URL}/storage/v1/object/public/design-images/${fn}`;}isSaving=true;const r=did?await db.from('designs').update(d).eq('id',did):await db.from('designs').insert([d]);isSaving=false;if(r.error)toast(r.error.message);else{toast('✅ Saved!');closeModal();await loadData();renderTab();}}; };
+    
+    window.openBulkDesignForm = () => { showModal(`<h3>📦 Bulk Add</h3><div class="form-group"><label class="form-label">Start #</label><input id="bulkStart" type="number"></div><div class="form-group"><label class="form-label">Count</label><input id="bulkCount" type="number"></div><div class="form-group"><label class="form-label">Name</label><input id="bulkName"></div><div class="form-group"><label class="form-label">Rate</label><input id="bulkRate" type="number"></div><button class="btn-primary" style="width:100%;" onclick="window.bulkSave()">Create</button>`); window.bulkSave=async()=>{const s=parseInt(document.getElementById('bulkStart').value),c=parseInt(document.getElementById('bulkCount').value),n=document.getElementById('bulkName').value.trim(),r=parseFloat(document.getElementById('bulkRate').value)||0;if(!s||!c)return toast('⚠️ Fill all');const items=[];for(let i=0;i<c;i++)items.push({design_number:String(s+i),design_name:n,selling_rate:r});await db.from('designs').insert(items);toast(`✅ ${c} created!`);closeModal();await loadData();renderTab();}; };
+    
+    window.openOrderForm = (draftId=null) => { currentOrderItems=[]; const draft=draftId?orders.find(o=>o.id===draftId):null; showModal(`<h3>${draft?'Continue Draft':'New Order'}</h3><div class="form-group"><label class="form-label">Order# *</label><input id="ofNum" value="${draft?.order_number||''}" oninput="checkDuplicate('order',this.value,'ofNum')"><span class="warning-text" id="ofNum_warning">⚠️ Duplicate!</span></div><div class="form-group"><label class="form-label">Party *</label><select id="ofParty">${parties.map(p=>`<option value="${p.id}" ${draft?.party_id===p.id?'selected':''}>${p.party_name}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Date</label><input id="ofDate" type="date" value="${draft?.order_date||new Date().toISOString().split('T')[0]}"></div><div class="form-group"><label class="form-label">Design</label><select id="ofDesign" onchange="window.autoFillRate()"><option value="">Select Design</option>${designs.map(d=>`<option value="${d.id}" data-rate="${d.selling_rate}">${d.design_number} - ${d.design_name||'Unnamed'}</option>`).join('')}</select></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="form-group"><label class="form-label">Pieces</label><input id="ofPieces" type="number"></div><div class="form-group"><label class="form-label">Rate</label><input id="ofRate" type="number"></div></div><button id="ofAddBtn" class="btn-success" onclick="window.addOI()">➕ Add Item</button><table id="oiTable" style="margin-top:8px;"><tr><th>Design</th><th>Pcs</th><th>Rate</th><th>Amt</th><th></th></tr></table><div id="orderTotal" style="margin:8px 0;"></div><div style="display:flex;gap:10px;"><button id="ofSaveBtn" class="btn-primary" style="flex:1;" onclick="window.saveOrder('pending')">💾 Save Order</button><button class="btn-outline" style="flex:1;" onclick="window.saveOrder('draft')">📝 Save Draft</button></div><button class="btn-outline" style="width:100%;margin-top:8px;" onclick="window.closeModal()">Cancel</button>`, '680px'); window.autoFillRate=()=>{const s=document.getElementById('ofDesign');document.getElementById('ofRate').value=s.options[s.selectedIndex].dataset.rate||'';}; window.addOI=()=>{const did=document.getElementById('ofDesign').value,pcs=parseInt(document.getElementById('ofPieces').value)||0,rate=parseFloat(document.getElementById('ofRate').value)||0;if(!did||!pcs)return toast('⚠️ Select design & pieces');const d=designs.find(x=>x.id===did);currentOrderItems.push({design_id:did,design_number:d.design_number,design_name:d.design_name,pieces:pcs,rate_per_piece:rate,amount:pcs*rate});renderOI();document.getElementById('ofDesign').value='';document.getElementById('ofPieces').value='';document.getElementById('ofRate').value='';document.getElementById('ofDesign').focus();}; function renderOI(){document.getElementById('oiTable').innerHTML='<tr><th>Design</th><th>Pcs</th><th>Rate</th><th>Amt</th><th></th></tr>'+currentOrderItems.map((i,idx)=>`<tr><td>${i.design_number}</td><td>${i.pieces}</td><td>₹${i.rate_per_piece}</td><td>₹${i.amount}</td><td><button class="btn-danger btn-sm" onclick="window.removeOI(${idx})">×</button></td></tr>`).join('');document.getElementById('orderTotal').innerHTML=`<strong>Total: ${currentOrderItems.reduce((s,i)=>s+i.pieces,0)} pcs | ₹${currentOrderItems.reduce((s,i)=>s+i.amount,0).toLocaleString('en-IN')}</strong>`;} window.removeOI=(i)=>{currentOrderItems.splice(i,1);renderOI();}; window.saveOrder=async(status)=>{if(isSaving)return;const num=document.getElementById('ofNum').value.trim(),pid=document.getElementById('ofParty').value,date=document.getElementById('ofDate').value;if(!num||!pid)return toast('⚠️ Order# & Party required');const tp=currentOrderItems.reduce((s,i)=>s+i.pieces,0),ta=currentOrderItems.reduce((s,i)=>s+i.amount,0);isSaving=true;if(draft){await db.from('orders').update({order_number:num,party_id:pid,order_date:date,status,total_pieces:tp,total_amount:ta}).eq('id',draftId);if(currentOrderItems.length){await db.from('order_items').delete().eq('order_id',draftId);await db.from('order_items').insert(currentOrderItems.map(i=>({...i,order_id:draftId})));}}else{const{data:od,error}=await db.from('orders').insert([{order_number:num,party_id:pid,order_date:date,status,total_pieces:tp,total_amount:ta}]).select();if(error){isSaving=false;return toast(error.message);}if(currentOrderItems.length)await db.from('order_items').insert(currentOrderItems.map(i=>({...i,order_id:od[0].id})));}isSaving=false;toast(status==='draft'?'📝 Draft saved!':'✅ Order created!');closeModal();await loadData();renderTab();}; };
+    
+    window.continueDraft = (id) => { window.openOrderForm(id); };
+    window.updateOrderStatus = async (id,status) => { await db.from('orders').update({status}).eq('id',id); toast('✅ Updated'); await loadData(); renderTab(); };
+    window.openPaymentForm = () => { showModal(`<h3>Record Payment</h3><div class="form-group"><label class="form-label">Party</label><select id="payParty">${parties.map(p=>`<option value="${p.id}">${p.party_name}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Amount</label><input id="payAmt" type="number"></div><div class="form-group"><label class="form-label">Date</label><input id="payDate" type="date" value="${new Date().toISOString().split('T')[0]}"></div><div class="form-group"><label class="form-label">Mode</label><select id="payMode"><option>Cash</option><option>Bank Transfer</option><option>UPI</option><option>Cheque</option></select></div><button class="btn-primary" style="width:100%;" onclick="window.savePayment()">💾 Save</button>`); window.savePayment=async()=>{const d={party_id:document.getElementById('payParty').value,amount:parseFloat(document.getElementById('payAmt').value),payment_date:document.getElementById('payDate').value,payment_mode:document.getElementById('payMode').value};await db.from('payments').insert([d]);toast('✅ Saved!');closeModal();await loadData();renderTab();}; };
+    window.addNote = async () => { const t=prompt('📝 Note:'); if(!t)return; await db.from('notes').insert([{note_text:t}]); toast('✅ Added!'); await loadData(); renderTab(); };
+    window.processChat = () => { const input=document.getElementById('chatInput')?.value?.toLowerCase()?.trim(); if(!input)return; const msgs=document.getElementById('chatMsgs'); let resp='Try: top parties, pending, revenue, agents, help'; if(input.includes('help'))resp='Commands: top parties, pending, revenue, agents, contacts'; else if(input.includes('top party')){const top=parties.map(p=>({...p,rev:orders.filter(o=>o.party_id===p.id).reduce((s,o)=>s+(o.total_amount||0),0)})).sort((a,b)=>b.rev-a.rev).slice(0,5);resp=top.map((p,i)=>`#${i+1} ${p.party_name}: ₹${p.rev.toLocaleString('en-IN')}`).join('<br>');}else if(input.includes('pending'))resp=`${orders.filter(o=>o.status==='pending').length} pending`;else if(input.includes('revenue'))resp=`₹${orders.reduce((s,o)=>s+(o.total_amount||0),0).toLocaleString('en-IN')}`; msgs.innerHTML+=`<p><strong>You:</strong> ${input}</p><p><strong>AI:</strong> ${resp}</p><hr>`; document.getElementById('chatInput').value=''; msgs.scrollTop=msgs.scrollHeight; };
+    window.handleSearch = () => { const q=document.getElementById('searchBox')?.value?.toLowerCase(); if(!q||q.length<2)return; const r=[...contacts.filter(c=>c.name?.toLowerCase().includes(q)).map(c=>`📞 ${c.name}`),...parties.filter(p=>p.party_name?.toLowerCase().includes(q)).map(p=>`👥 ${p.party_name}`)]; if(r.length)toast('🔍 '+r.slice(0,5).join(' | ')); };
+    window.exportBackup = () => { const data={parties,agents,designs,orders,potentials,payments,notes,contacts}; const blob=new Blob([JSON.stringify(data)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`dji_backup_${new Date().toISOString().split('T')[0]}.json`; a.click(); toast('✅ Downloaded!'); };
+    window.del = del;
+}
+
+startApp().catch(e => { document.getElementById('loading').innerHTML = `<p style="color:red;">❌ ${e.message}</p><button onclick="location.reload()">Retry</button>`; });
+</script>
+</body>
+</html>
